@@ -7,7 +7,7 @@
 // The output directory defaults to /output, where the scorer reads it. For a local
 // check, point it somewhere else with the first argument or MAKEFUN_OUTPUT_DIR.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
@@ -46,8 +46,13 @@ function assemble(root: string, out: string): number {
       fail(`missing ${dir}/ next to main.ts, nothing to hand in`);
     }
   }
-  rmSync(out, { recursive: true, force: true });
+  // The output directory itself belongs to the runner (a mount it owns): never
+  // remove, rename or chmod it. It starts empty, so clearing means removing
+  // only the entries inside it, then making sure it exists.
   mkdirSync(out, { recursive: true });
+  for (const entry of readdirSync(out)) {
+    rmSync(join(out, entry), { recursive: true, force: true });
+  }
   for (const dir of SOURCE_DIRS) {
     cpSync(join(root, dir), join(out, dir), { recursive: true });
   }
